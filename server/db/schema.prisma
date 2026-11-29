@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+  VENDOR
+}
+
+enum KycStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum CategoryType {
+  FURNITURE
+  APPLIANCE
+}
+
+enum OrderStatus {
+  PLACED
+  KYC_PENDING
+  CONFIRMED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SIMULATED_PAID
+  REFUNDED
+}
+
+enum RentalItemStatus {
+  PENDING_DELIVERY
+  ACTIVE
+  RETURN_REQUESTED
+  RETURNED
+  EXTENDED
+}
+
+enum TicketStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  phone        String?
+  passwordHash String
+  role         Role          @default(USER)
+  kycStatus    KycStatus     @default(PENDING)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  kycDocuments       KycDocument[]
+  orders             Order[]
+  maintenanceTickets MaintenanceTicket[]
+}
+
+model KycDocument {
+  id                    String    @id @default(cuid())
+  userId                String
+  idType                String
+  idNumber              String
+  docUrl                String
+  workOrStudentProofUrl String?
+  adminNotes            String?
+  reviewedAt            DateTime?
+  createdAt             DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model City {
+  id               String          @id @default(cuid())
+  name             String          @unique
+  slug             String          @unique
+  state            String
+  deliverySlaHours Int             @default(72)
+  isActive         Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+
+  inventories CityInventory[]
+  orders      Order[]
+}
+
+model Vendor {
+  id           String    @id @default(cuid())
+  name         String
+  contactEmail String
+  isInternal   Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+
+  products Product[]
+}
+
+model Category {
+  id       String       @id @default(cuid())
+  name     String       @unique
+  slug     String       @unique
+  type     CategoryType
+  imageUrl String?
+
+  products Product[]
+}
+
+model Product {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  description     String
+  categoryId      String
+  vendorId        String?
+  images          String[] @default([])
+  specs           Json?
+  securityDeposit Int
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  category    Category        @relation(fields: [categoryId], references: [id])
+  vendor      Vendor?         @relation(fields: [vendorId], references: [id])
+  tenurePlans TenurePlan[]
+  inventories CityInventory[]
+  rentalItems RentalItem[]
+}
+
+model TenurePlan {
+  id          String @id @default(cuid())
+  productId   String
+  months      Int
+  monthlyRent Int
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, months])
+}
+
+model CityInventory {
+  id             String @id @default(cuid())
+  productId      String
+  cityId         String
+  totalUnits     Int    @default(0)
+  availableUnits Int    @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  city    City    @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, cityId])
+}
+
+model Order {
+  id               String        @id @default(cuid())
+  userId           String
+  cityId           String
+  deliveryAddress  String
+  deliveryDate     DateTime
+  deliverySlot     String
+  totalMonthlyRent Int
+  totalDeposit     Int
+  paymentStatus    PaymentStatus @default(SIMULATED_PAID)
+  orderStatus      OrderStatus   @default(PLACED)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id])
+  city        City         @relation(fields: [cityId], references: [id])
+  rentalItems RentalItem[]
+}
+
+model RentalItem {
+  id            String           @id @default(cuid())
+  orderId       String
+  productId     String
+  tenureMonths  Int
+  monthlyRent   Int
+  depositAmount Int
+  startDate     DateTime?
+  endDate       DateTime?
+  status        RentalItemStatus @default(PENDING_DELIVERY)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  order              Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product            Product             @relation(fields: [productId], references: [id])
+  maintenanceTickets MaintenanceTicket[]
+  returnInspection   ReturnInspection?
+}
+
+model MaintenanceTicket {
+  id              String       @id @default(cuid())
+  rentalItemId    String
+  userId          String
+  issueType       String
+  description     String
+  photoUrl        String?
+  preferredDate   DateTime?
+  status          TicketStatus @default(OPEN)
+  resolutionNotes String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  rentalItem RentalItem @relation(fields: [rentalItemId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id])
+}
+
+model ReturnInspection {
+  id              String       @id @default(cuid())
+  rentalItemId    String       @unique
+  pickupDate      DateTime
+  conditionStatus String
+  damageDeduction Int          @default(0)
+  refundAmount    Int
+  refundStatus    RefundStatus @default(PENDING)
+  inspectedBy     String?
+  createdAt       DateTime     @default(now())
+
+  rentalItem RentalItem @relation(fields: [rentalItemId], references: [id], onDelete: Cascade)
+}
