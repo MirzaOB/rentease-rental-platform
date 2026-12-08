@@ -65,7 +65,7 @@ function KycPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex items-center justify-between gap-4 pb-6 border-b border-brand-border">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-brand-border">
         <div>
           <h1 className="text-2xl font-bold text-brand-espresso">KYC Verification</h1>
           <p className="text-sm text-brand-muted mt-1">

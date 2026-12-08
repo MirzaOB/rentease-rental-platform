@@ -88,8 +88,8 @@ function Navbar() {
             aria-label={`Current city: ${selectedCity.name}. Click to change.`}
           >
             <MapPin className="w-3.5 h-3.5 text-brand-caramel shrink-0" />
-            <span className="font-semibold">{selectedCity.name}</span>
-            <ChevronDown className="w-3 h-3 text-brand-muted opacity-75" />
+            <span className="font-semibold max-w-[84px] sm:max-w-[140px] truncate">{selectedCity.name}</span>
+            <ChevronDown className="w-3 h-3 text-brand-muted opacity-75 shrink-0" />
           </button>
         </div>
 
