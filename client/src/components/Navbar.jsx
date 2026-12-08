@@ -94,55 +94,61 @@ function Navbar() {
         </div>
 
         {/* Center: Search Bar (Desktop) */}
-        <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md mx-2 relative">
-          <Search className="w-4 h-4 text-brand-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search beds, sofas, fridges, smart TVs..."
-            className="w-full pl-10 pr-4 py-2 text-sm rounded-full border border-brand-border bg-brand-cream/30 text-brand-espresso placeholder:text-brand-muted hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-cocoa/20 focus:border-brand-cocoa transition"
-          />
-        </form>
+        {user && (
+          <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-md mx-2 relative">
+            <Search className="w-4 h-4 text-brand-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search beds, sofas, fridges, smart TVs..."
+              className="w-full pl-10 pr-4 py-2 text-sm rounded-full border border-brand-border bg-brand-cream/30 text-brand-espresso placeholder:text-brand-muted hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-cocoa/20 focus:border-brand-cocoa transition"
+            />
+          </form>
+        )}
 
         {/* Right: Category Links + Cart + Account Menu */}
         <nav className="flex items-center gap-1.5 sm:gap-2.5">
-          {/* Quick Category Navigation */}
-          <div className="hidden lg:flex items-center gap-1 text-sm font-medium">
-            <Link
-              to="/catalog"
-              className="px-3 py-1.5 rounded-lg text-brand-espresso/85 hover:text-brand-cocoa hover:bg-brand-cream/50 transition"
-            >
-              All Items
-            </Link>
-            <Link
-              to="/catalog?category=furniture"
-              className="px-3 py-1.5 rounded-lg text-brand-espresso/85 hover:text-brand-cocoa hover:bg-brand-cream/50 transition"
-            >
-              Furniture
-            </Link>
-            <Link
-              to="/catalog?category=appliances"
-              className="px-3 py-1.5 rounded-lg text-brand-espresso/85 hover:text-brand-cocoa hover:bg-brand-cream/50 transition"
-            >
-              Appliances
-            </Link>
-          </div>
+          {user && (
+            <>
+              {/* Quick Category Navigation */}
+              <div className="hidden lg:flex items-center gap-1 text-sm font-medium">
+                <Link
+                  to="/catalog"
+                  className="px-3 py-1.5 rounded-lg text-brand-espresso/85 hover:text-brand-cocoa hover:bg-brand-cream/50 transition"
+                >
+                  All Items
+                </Link>
+                <Link
+                  to="/catalog?category=furniture"
+                  className="px-3 py-1.5 rounded-lg text-brand-espresso/85 hover:text-brand-cocoa hover:bg-brand-cream/50 transition"
+                >
+                  Furniture
+                </Link>
+                <Link
+                  to="/catalog?category=appliances"
+                  className="px-3 py-1.5 rounded-lg text-brand-espresso/85 hover:text-brand-cocoa hover:bg-brand-cream/50 transition"
+                >
+                  Appliances
+                </Link>
+              </div>
 
-          {/* Cart Button */}
-          <Link
-            to="/cart"
-            className="relative inline-flex items-center justify-center min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-full border border-brand-border bg-white hover:bg-brand-cream/60 text-brand-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel shadow-xs"
-            aria-label={`Shopping cart, ${cartCount} items`}
-          >
-            <ShoppingBag className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-brand-espresso" />
-            <span className="hidden sm:inline text-xs font-semibold ml-1.5">Cart</span>
-            {cartCount > 0 && (
-              <span className="ml-1.5 text-xs font-bold px-1.5 py-0.2 rounded-full bg-brand-cocoa text-white tabular-nums">
-                {cartCount}
-              </span>
-            )}
-          </Link>
+              {/* Cart Button */}
+              <Link
+                to="/cart"
+                className="relative inline-flex items-center justify-center min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-full border border-brand-border bg-white hover:bg-brand-cream/60 text-brand-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel shadow-xs"
+                aria-label={`Shopping cart, ${cartCount} items`}
+              >
+                <ShoppingBag className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-brand-espresso" />
+                <span className="hidden sm:inline text-xs font-semibold ml-1.5">Cart</span>
+                {cartCount > 0 && (
+                  <span className="ml-1.5 text-xs font-bold px-1.5 py-0.2 rounded-full bg-brand-cocoa text-white tabular-nums">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+            </>
+          )}
 
           {/* Logged In: User Profile Menu */}
           {user ? (
@@ -247,19 +253,21 @@ function Navbar() {
           )}
 
           {/* Mobile Hamburger Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="md:hidden inline-flex items-center justify-center min-h-[40px] w-10 rounded-full border border-brand-border bg-white text-brand-espresso hover:bg-brand-cream/60 transition"
-            aria-label={mobileMenuOpen ? 'Close navigation drawer' : 'Open navigation drawer'}
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          {user && (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="md:hidden inline-flex items-center justify-center min-h-[40px] w-10 rounded-full border border-brand-border bg-white text-brand-espresso hover:bg-brand-cream/60 transition"
+              aria-label={mobileMenuOpen ? 'Close navigation drawer' : 'Open navigation drawer'}
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          )}
         </nav>
       </div>
 
       {/* Mobile Drawer (Accessible, Full-width accordion) */}
-      {mobileMenuOpen && (
+      {user && mobileMenuOpen && (
         <div className="md:hidden border-t border-brand-border bg-white px-4 py-4 space-y-4 shadow-xl">
           {/* Mobile Search */}
           <form onSubmit={handleSearch} className="relative">

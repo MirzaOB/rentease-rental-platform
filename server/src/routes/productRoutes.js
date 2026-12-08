@@ -12,7 +12,7 @@ import {
   convertUrlToWebp,
 } from '../controllers/productController.js';
 import { validate } from '../middlewares/validate.js';
-import { requireAuth, requireRole } from '../middlewares/authMiddleware.js';
+import { optionalAuth, requireAuth, requireRole } from '../middlewares/authMiddleware.js';
 
 const router = Router();
 const uploadMem = multer({
@@ -57,8 +57,8 @@ const updateProductSchema = z.object({
 
 router.get('/categories', listCategories);
 router.get('/admin/all', requireAuth, requireRole('ADMIN'), listAllProductsAdmin);
-router.get('/', listProducts);
-router.get('/:slug', getProductBySlug);
+router.get('/', optionalAuth, listProducts);
+router.get('/:slug', requireAuth, getProductBySlug);
 
 // WebP image upload and conversion routes (Admin only)
 router.post(

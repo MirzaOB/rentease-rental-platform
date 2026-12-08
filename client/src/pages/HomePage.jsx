@@ -3,14 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Sofa, Refrigerator, Truck, RefreshCw, Wrench } from 'lucide-react';
 import api from '../services/api';
 import useCityStore from '../context/useCityStore';
+import useAuthStore from '../context/useAuthStore';
 import ProductCard from '../components/ProductCard';
 import LiveBanner from '../components/LiveBanner';
 
 function HomePage() {
   const { selectedCity } = useCityStore();
+  const isLoggedIn = useAuthStore((s) => Boolean(s.user));
 
   const { data: featured = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['featured-products', selectedCity.slug],
+    queryKey: ['featured-products', selectedCity.slug, isLoggedIn],
     queryFn: async () => {
       const res = await api.get('/products', {
         params: { city: selectedCity.slug, limit: 4 },

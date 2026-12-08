@@ -143,7 +143,7 @@ export async function listProducts(req, res, next) {
         orderBy: { createdAt: 'desc' },
         include: {
           category: { select: { id: true, name: true, slug: true, type: true } },
-          tenurePlans: { orderBy: { months: 'asc' } },
+          ...(req.user ? { tenurePlans: { orderBy: { months: 'asc' } } } : {}),
           inventories: {
             where: city ? { city: { slug: String(city) } } : undefined,
             include: { city: { select: { id: true, name: true, slug: true, deliverySlaHours: true } } },
@@ -152,9 +152,13 @@ export async function listProducts(req, res, next) {
       }),
     ]);
 
+    const visibleProducts = req.user
+      ? products
+      : products.map(({ securityDeposit: _, ...rest }) => rest);
+
     res.json({
       success: true,
-      data: products,
+      data: visibleProducts,
       pagination: {
         total,
         page,
