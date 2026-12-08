@@ -1,31 +1,6 @@
-import { resolveMx } from 'node:dns/promises';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../../db/client.js';
-
-async function hasValidMxRecord(email) {
-  const domain = email.split('@')[1];
-  if (!domain) return false;
-  let timer;
-  try {
-    const records = await Promise.race([
-      resolveMx(domain),
-      new Promise((_, reject) => {
-        timer = setTimeout(
-          () => reject(Object.assign(new Error('DNS timeout'), { code: 'ETIMEOUT' })),
-          2500
-        );
-      }),
-    ]);
-    return Array.isArray(records) && records.some((r) => r.exchange && r.exchange !== '.');
-  } catch (err) {
-    // Fail open on transient DNS timeouts; reject nonexistent/non-mail domains
-    if (['ENOTFOUND', 'ENODATA', 'ENOTIMP'].includes(err.code)) return false;
-    return true;
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 const USER_SELECT = {
   id: true,
@@ -47,16 +22,6 @@ export async function register(req, res, next) {
   try {
     const { name, email, phone, password } = req.body;
     const normalizedEmail = email.toLowerCase().trim();
-
-    if (!(await hasValidMxRecord(normalizedEmail))) {
-      return res.status(422).json({
-        success: false,
-        error: {
-          code: 'INVALID_EMAIL_DOMAIN',
-          message: 'Please use a genuine email address with a valid mail server.',
-        },
-      });
-    }
 
     const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (existing) {

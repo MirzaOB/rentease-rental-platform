@@ -1,43 +1,48 @@
-import { createRequire } from 'node:module';
 import { Router } from 'express';
 import { z } from 'zod';
 import { register, login, getMe } from '../controllers/authController.js';
 import { validate } from '../middlewares/validate.js';
 import { requireAuth } from '../middlewares/authMiddleware.js';
 
-const require = createRequire(import.meta.url);
-const DISPOSABLE_DOMAINS = new Set(require('disposable-email-domains'));
+const ALLOWED_EMAIL_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'aol.com',
+]);
 
-function isDisposableEmail(email) {
+function isAllowedEmail(email) {
   const domain = email.split('@')[1];
-  if (!domain) return true;
-  const parts = domain.split('.');
-  for (let i = 0; i < parts.length - 1; i += 1) {
-    if (DISPOSABLE_DOMAINS.has(parts.slice(i).join('.'))) return true;
-  }
-  return false;
+  if (!domain) return false;
+  if (ALLOWED_EMAIL_DOMAINS.has(domain)) return true;
+  return /^yahoo\.(com|co\.[a-z]{2}|com\.[a-z]{2}|[a-z]{2})$/.test(domain);
 }
 
-const genuineEmailSchema = z
+const allowedEmailSchema = z
   .string()
   .trim()
   .toLowerCase()
   .email()
-  .refine((email) => !isDisposableEmail(email), {
-    message: 'Temporary or disposable email addresses are not allowed. Please use a genuine email.',
+  .refine(isAllowedEmail, {
+    message: 'Only Gmail, Outlook, Hotmail, Live, iCloud, Yahoo, or AOL email addresses are allowed.',
   });
 
 const router = Router();
 
 const registerSchema = z.object({
   name: z.string().min(2).max(100),
-  email: genuineEmailSchema,
+  email: allowedEmailSchema,
   phone: z.string().min(8).max(15).optional(),
   password: z.string().min(6).max(100),
 });
 
 const loginSchema = z.object({
-  email: genuineEmailSchema,
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
 });
 
