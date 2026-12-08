@@ -22,6 +22,8 @@ const checkoutSchema = z.object({
     'Afternoon (1 PM - 5 PM)',
     'Evening (5 PM - 9 PM)',
   ]),
+  paymentMethod: z.enum(['UPI', 'CARD', 'NETBANKING']).default('UPI'),
+  simulateOutcome: z.enum(['SUCCESS', 'FAILED']).default('SUCCESS'),
   items: z
     .array(
       z.object({

@@ -1,9 +1,28 @@
+import crypto from 'node:crypto';
 import prisma from '../../db/client.js';
 
 export async function checkout(req, res, next) {
   try {
-    const { citySlug, deliveryAddress, deliveryDate, deliverySlot, items } = req.body;
+    const {
+      citySlug,
+      deliveryAddress,
+      deliveryDate,
+      deliverySlot,
+      items,
+      paymentMethod = 'UPI',
+      simulateOutcome = 'SUCCESS',
+    } = req.body;
     const userId = req.user.id;
+
+    if (simulateOutcome === 'FAILED') {
+      return res.status(402).json({
+        success: false,
+        error: {
+          code: 'PAYMENT_FAILED',
+          message: `${paymentMethod} payment was declined by the simulated gateway. Please retry.`,
+        },
+      });
+    }
 
     const result = await prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({
@@ -111,7 +130,14 @@ export async function checkout(req, res, next) {
       return { order, kycStatus: user.kycStatus };
     });
 
-    res.status(201).json({ success: true, data: result });
+    const payment = {
+      transactionId: `pay_sim_${crypto.randomBytes(6).toString('hex')}`,
+      method: paymentMethod,
+      amount: result.order.totalMonthlyRent + result.order.totalDeposit,
+      status: 'SIMULATED_PAID',
+    };
+
+    res.status(201).json({ success: true, data: { ...result, payment } });
   } catch (err) {
     next(err);
   }

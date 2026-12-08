@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { CheckCircle2, CreditCard, ShieldAlert, ArrowRight } from 'lucide-react';
+import {
+  CheckCircle2,
+  CreditCard,
+  ShieldAlert,
+  ArrowRight,
+  Smartphone,
+  Landmark,
+  Lock,
+  X,
+} from 'lucide-react';
 import api from '../services/api';
 import useAuthStore from '../context/useAuthStore';
 import useCartStore from '../context/useCartStore';
@@ -24,18 +33,25 @@ function CheckoutPage() {
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [deliveryDate, setDeliveryDate] = useState(TOMORROW_ISO);
   const [deliverySlot, setDeliverySlot] = useState(SLOTS[0]);
+  const [showGateway, setShowGateway] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('UPI');
+  const [upiId, setUpiId] = useState('demo@okaxis');
+  const [bank, setBank] = useState('HDFC Bank');
   const [confirmed, setConfirmed] = useState(null);
 
   const totalMonthly = items.reduce((sum, i) => sum + i.monthlyRent * i.quantity, 0);
   const totalDeposit = items.reduce((sum, i) => sum + i.securityDeposit * i.quantity, 0);
+  const totalPayable = totalMonthly + totalDeposit;
 
   const mutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (simulateOutcome = 'SUCCESS') => {
       const payload = {
         citySlug: selectedCity.slug,
         deliveryAddress,
         deliveryDate,
         deliverySlot,
+        paymentMethod,
+        simulateOutcome,
         items: items.map((i) => ({
           productId: i.productId,
           tenureMonths: i.tenureMonths,
@@ -47,6 +63,7 @@ function CheckoutPage() {
     },
     onSuccess: (data) => {
       clearCart();
+      setShowGateway(false);
       setConfirmed(data);
     },
   });
@@ -63,6 +80,19 @@ function CheckoutPage() {
           <p className="mt-2 text-sm text-brand-muted">
             Order ID: <span className="font-mono font-semibold text-brand-espresso">{confirmed.order.id}</span>
           </p>
+          {confirmed.payment && (
+            <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 rounded-lg bg-green-50 border border-green-200 text-xs text-green-800">
+              <span>
+                Paid: <strong>{formatINR(confirmed.payment.amount)}</strong>
+              </span>
+              <span>
+                Method: <strong>{confirmed.payment.method}</strong>
+              </span>
+              <span>
+                Txn ID: <strong className="font-mono">{confirmed.payment.transactionId}</strong>
+              </span>
+            </div>
+          )}
 
           {needsKyc && (
             <div className="mt-6 p-4 rounded-xl bg-brand-cream border border-brand-border text-left flex items-start gap-3">
@@ -106,8 +136,8 @@ function CheckoutPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (mutation.isPending) return;
-    mutation.mutate();
+    mutation.reset();
+    setShowGateway(true);
   };
 
   return (
@@ -210,11 +240,138 @@ function CheckoutPage() {
             disabled={mutation.isPending}
             className="w-full min-h-[48px] px-5 py-3 rounded-lg bg-brand-cocoa text-white font-semibold hover:bg-brand-caramel disabled:opacity-50 transition inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel focus-visible:ring-offset-2"
           >
-            <CreditCard className="w-5 h-5" />
-            {mutation.isPending ? 'Confirming Order...' : 'Confirm & Pay (Simulated)'}
+            <Lock className="w-4 h-4" />
+            Proceed to Pay {formatINR(totalPayable)}
           </button>
         </aside>
       </form>
+
+      {showGateway && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gateway-title"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white border border-brand-border shadow-2xl overflow-hidden">
+            <div className="bg-brand-espresso text-white px-5 py-4 flex items-center justify-between">
+              <div>
+                <p className="text-xs text-brand-cream/80 uppercase tracking-wider font-semibold">
+                  RentEase Pay • Demo Gateway
+                </p>
+                <h2 id="gateway-title" className="text-lg font-bold tabular-nums">
+                  Pay {formatINR(totalPayable)}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => !mutation.isPending && setShowGateway(false)}
+                aria-label="Close payment gateway"
+                className="p-1.5 rounded-lg text-brand-cream/80 hover:text-white hover:bg-white/10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {mutation.isError && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                  {mutation.error?.response?.data?.error?.message || 'Payment failed. Please retry.'}
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'UPI', label: 'UPI', Icon: Smartphone },
+                  { id: 'CARD', label: 'Card', Icon: CreditCard },
+                  { id: 'NETBANKING', label: 'NetBanking', Icon: Landmark },
+                ].map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setPaymentMethod(id)}
+                    className={`flex flex-col items-center gap-1 py-2.5 px-2 rounded-xl border text-xs font-semibold transition ${
+                      paymentMethod === id
+                        ? 'border-brand-cocoa bg-brand-cream text-brand-cocoa'
+                        : 'border-brand-border text-brand-muted hover:bg-brand-cream/40'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {paymentMethod === 'UPI' && (
+                <div className="p-3.5 rounded-xl bg-brand-cream/40 border border-brand-border space-y-2">
+                  <label className="block text-xs font-semibold text-brand-espresso">
+                    Demo UPI ID
+                  </label>
+                  <input
+                    type="text"
+                    value={upiId}
+                    onChange={(e) => setUpiId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-brand-border bg-white text-sm"
+                  />
+                  <p className="text-[11px] text-brand-muted">
+                    Supports GPay, PhonePe, Paytm (simulated — no real money charged).
+                  </p>
+                </div>
+              )}
+
+              {paymentMethod === 'CARD' && (
+                <div className="p-3.5 rounded-xl bg-brand-cream/40 border border-brand-border space-y-1.5 text-sm">
+                  <p className="text-xs font-semibold text-brand-espresso">Test Card Selected</p>
+                  <div className="p-2.5 rounded-lg bg-white border border-brand-border flex items-center justify-between">
+                    <span className="font-mono text-xs text-brand-espresso">VISA •••• 4242</span>
+                    <span className="text-xs text-brand-muted">Exp 12/28</span>
+                  </div>
+                  <p className="text-[11px] text-brand-muted">
+                    Tokenized demo card — raw card details are never transmitted or stored.
+                  </p>
+                </div>
+              )}
+
+              {paymentMethod === 'NETBANKING' && (
+                <div className="p-3.5 rounded-xl bg-brand-cream/40 border border-brand-border space-y-2">
+                  <label className="block text-xs font-semibold text-brand-espresso">
+                    Select Bank
+                  </label>
+                  <select
+                    value={bank}
+                    onChange={(e) => setBank(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-brand-border bg-white text-sm"
+                  >
+                    <option>HDFC Bank</option>
+                    <option>ICICI Bank</option>
+                    <option>State Bank of India</option>
+                    <option>Axis Bank</option>
+                  </select>
+                </div>
+              )}
+
+              <div className="pt-2 space-y-2">
+                <button
+                  type="button"
+                  disabled={mutation.isPending}
+                  onClick={() => mutation.mutate('SUCCESS')}
+                  className="w-full min-h-[44px] py-2.5 rounded-xl bg-brand-cocoa text-white text-sm font-semibold hover:bg-brand-caramel disabled:opacity-50 transition"
+                >
+                  {mutation.isPending ? 'Processing Payment...' : `Pay ${formatINR(totalPayable)} (Simulate Success)`}
+                </button>
+                <button
+                  type="button"
+                  disabled={mutation.isPending}
+                  onClick={() => mutation.mutate('FAILED')}
+                  className="w-full min-h-[40px] py-2 rounded-xl border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50 disabled:opacity-50 transition"
+                >
+                  Simulate Failed Payment
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
