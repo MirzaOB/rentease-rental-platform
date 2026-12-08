@@ -4,6 +4,7 @@ import { ArrowRight, Sofa, Refrigerator, Truck, RefreshCw, Wrench } from 'lucide
 import api from '../services/api';
 import useCityStore from '../context/useCityStore';
 import ProductCard from '../components/ProductCard';
+import LiveBanner from '../components/LiveBanner';
 
 function HomePage() {
   const { selectedCity } = useCityStore();
@@ -20,6 +21,7 @@ function HomePage() {
 
   return (
     <div>
+      <LiveBanner />
       {/* Hero Section */}
       <section className="bg-brand-cream border-b border-brand-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">

@@ -21,6 +21,7 @@
   "keywords": [],
   "type": "module",
   "dependencies": {
+    "@neon/realtime": "^0.2.3",
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",

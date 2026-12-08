@@ -9,6 +9,7 @@ import kycRoutes from './routes/kycRoutes.js';
 import maintenanceRoutes from './routes/maintenanceRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import realtimeRoutes from './routes/realtimeRoutes.js';
 
 const app = express();
 
@@ -51,6 +52,7 @@ app.use('/api/v1/kyc', kycRoutes);
 app.use('/api/v1/maintenance', maintenanceRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/uploads', uploadRoutes);
+app.use('/api/v1/realtime', realtimeRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({
