@@ -5,7 +5,11 @@ export default defineConfig({
   auth: false,
   preview: {
     realtime: {
-      allowedOrigins: ['http://localhost:5173', 'http://localhost:5174'],
+      allowedOrigins: [
+        'http://localhost:5173',
+        'http://localhost:5174',
+        'https://rentease-rental-platform-peach.vercel.app',
+      ],
     },
   },
   // Branch policy: per-branch tuning
