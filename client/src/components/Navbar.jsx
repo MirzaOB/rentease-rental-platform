@@ -63,18 +63,18 @@ function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-brand-border/70 transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Brand Logo + City Selector */}
-        <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-4 min-w-0 flex-1 sm:flex-initial">
           <Link
             to="/"
-            className="group flex items-center gap-2 font-bold text-xl text-brand-espresso focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel rounded-xl py-1 px-1 transition"
+            className="group flex items-center gap-1.5 sm:gap-2 font-bold text-base sm:text-xl text-brand-espresso focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel rounded-xl py-1 px-0.5 sm:px-1 transition shrink-0"
             aria-label="RentEase Home"
           >
-            <div className="w-9 h-9 rounded-xl bg-brand-cream border border-brand-border/80 flex items-center justify-center text-brand-cocoa group-hover:scale-105 group-hover:bg-brand-cocoa group-hover:text-white transition shadow-sm">
-              <Sofa className="w-5 h-5 transition-colors" />
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-brand-cream border border-brand-border/80 flex items-center justify-center text-brand-cocoa group-hover:scale-105 group-hover:bg-brand-cocoa group-hover:text-white transition shadow-sm">
+              <Sofa className="w-4 h-4 sm:w-5 sm:h-5 transition-colors" />
             </div>
-            <span className="tracking-tight text-lg sm:text-xl font-bold">
+            <span className="tracking-tight text-base sm:text-xl font-bold">
               Rent<span className="text-brand-cocoa">Ease</span>
             </span>
           </Link>
@@ -83,12 +83,12 @@ function Navbar() {
           <button
             type="button"
             onClick={openCityModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-cream/60 hover:bg-brand-cream text-brand-espresso border border-brand-border text-xs sm:text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel shadow-xs"
+            className="min-w-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-full bg-brand-cream/60 hover:bg-brand-cream text-brand-espresso border border-brand-border text-xs sm:text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel shadow-xs"
             title="Switch Delivery City"
             aria-label={`Current city: ${selectedCity.name}. Click to change.`}
           >
             <MapPin className="w-3.5 h-3.5 text-brand-caramel shrink-0" />
-            <span className="font-semibold max-w-[84px] sm:max-w-[140px] truncate">{selectedCity.name}</span>
+            <span className="font-semibold max-w-[76px] sm:max-w-[140px] truncate">{selectedCity.name}</span>
             <ChevronDown className="w-3 h-3 text-brand-muted opacity-75 shrink-0" />
           </button>
         </div>
@@ -108,7 +108,7 @@ function Navbar() {
         )}
 
         {/* Right: Category Links + Cart + Account Menu */}
-        <nav className="flex items-center gap-1.5 sm:gap-2.5">
+        <nav className="flex items-center gap-1 sm:gap-2.5 shrink-0">
           {user && (
             <>
               {/* Quick Category Navigation */}
@@ -136,7 +136,7 @@ function Navbar() {
               {/* Cart Button */}
               <Link
                 to="/cart"
-                className="relative inline-flex items-center justify-center min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-full border border-brand-border bg-white hover:bg-brand-cream/60 text-brand-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel shadow-xs"
+                className="relative inline-flex items-center justify-center min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-full border border-brand-border bg-white hover:bg-brand-cream/60 text-brand-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel shadow-xs"
                 aria-label={`Shopping cart, ${cartCount} items`}
               >
                 <ShoppingBag className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-brand-espresso" />
@@ -156,7 +156,7 @@ function Navbar() {
               <button
                 type="button"
                 onClick={() => setUserMenuOpen((v) => !v)}
-                className="inline-flex items-center gap-2 min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-full border border-brand-border bg-brand-cream/40 hover:bg-brand-cream text-brand-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel shadow-xs"
+                className="inline-flex items-center gap-1 sm:gap-2 min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-3 py-1.5 rounded-full border border-brand-border bg-brand-cream/40 hover:bg-brand-cream text-brand-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel shadow-xs"
                 aria-expanded={userMenuOpen}
                 aria-haspopup="true"
                 aria-label="User account menu"
@@ -167,12 +167,12 @@ function Navbar() {
                 <span className="hidden sm:inline text-xs font-semibold max-w-[90px] truncate">
                   {user.name ? user.name.split(' ')[0] : 'Account'}
                 </span>
-                <ChevronDown className="w-3 h-3 text-brand-muted opacity-80" />
+                <ChevronDown className="hidden sm:block w-3 h-3 text-brand-muted opacity-80" />
               </button>
 
               {/* Floating Dropdown */}
               {userMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-white border border-brand-border shadow-xl p-2 z-50 text-sm animate-in fade-in slide-in-from-top-1">
+                <div className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white border border-brand-border shadow-xl p-2 z-50 text-sm animate-in fade-in slide-in-from-top-1">
                   {/* User Info Header */}
                   <div className="px-3 py-2.5 bg-brand-cream/45 rounded-xl border border-brand-border/60 mb-1.5">
                     <p className="font-semibold text-brand-espresso truncate">{user.name}</p>
@@ -257,7 +257,7 @@ function Navbar() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="md:hidden inline-flex items-center justify-center min-h-[40px] w-10 rounded-full border border-brand-border bg-white text-brand-espresso hover:bg-brand-cream/60 transition"
+              className="md:hidden inline-flex items-center justify-center min-h-[38px] w-9 sm:w-10 rounded-full border border-brand-border bg-white text-brand-espresso hover:bg-brand-cream/60 transition"
               aria-label={mobileMenuOpen ? 'Close navigation drawer' : 'Open navigation drawer'}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}

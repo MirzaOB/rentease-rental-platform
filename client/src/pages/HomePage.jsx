@@ -31,7 +31,7 @@ function HomePage() {
             <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white text-brand-cocoa border border-brand-border">
               Available in {selectedCity.name} • {selectedCity.deliverySlaHours}-hr delivery
             </span>
-            <h1 className="mt-4 text-4xl sm:text-5xl font-bold tracking-tight text-brand-espresso leading-tight">
+            <h1 className="mt-4 text-3xl sm:text-5xl font-bold tracking-tight text-brand-espresso leading-tight">
               Furnish Your Home Without Buying Anything.
             </h1>
             <p className="mt-4 text-base sm:text-lg text-brand-muted max-w-xl leading-relaxed">
@@ -54,10 +54,10 @@ function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+          <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
             <Link
               to="/catalog?category=furniture"
-              className="p-6 rounded-xl bg-white border border-brand-border hover:border-brand-caramel transition flex flex-col justify-between min-h-[160px]"
+              className="p-4 sm:p-6 rounded-xl bg-white border border-brand-border hover:border-brand-caramel transition flex flex-col justify-between min-h-[136px] sm:min-h-[160px]"
             >
               <div className="w-11 h-11 rounded-lg bg-brand-cream flex items-center justify-center">
                 <Sofa className="w-6 h-6 text-brand-cocoa" />
@@ -70,7 +70,7 @@ function HomePage() {
 
             <Link
               to="/catalog?category=appliances"
-              className="p-6 rounded-xl bg-white border border-brand-border hover:border-brand-caramel transition flex flex-col justify-between min-h-[160px]"
+              className="p-4 sm:p-6 rounded-xl bg-white border border-brand-border hover:border-brand-caramel transition flex flex-col justify-between min-h-[136px] sm:min-h-[160px]"
             >
               <div className="w-11 h-11 rounded-lg bg-brand-cream flex items-center justify-center">
                 <Refrigerator className="w-6 h-6 text-brand-cocoa" />

@@ -774,7 +774,7 @@ function AdminDashboardPage() {
                   className="w-full px-3 py-2 rounded-lg border border-brand-border text-sm bg-white"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-brand-espresso mb-1">State</label>
                   <input
@@ -859,7 +859,7 @@ function AdminDashboardPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-brand-espresso mb-1">Category</label>
                   <select

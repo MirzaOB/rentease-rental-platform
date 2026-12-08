@@ -84,7 +84,7 @@ function CartPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-5">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 sm:gap-5">
                 <div className="inline-flex items-center rounded-lg border border-brand-border bg-brand-cream/30">
                   <button
                     type="button"
@@ -105,7 +105,7 @@ function CartPage() {
                   </button>
                 </div>
 
-                <div className="text-right min-w-[90px]">
+                <div className="text-right min-w-0 sm:min-w-[90px]">
                   <div className="font-bold text-brand-cocoa tabular-nums">
                     {formatINR(item.monthlyRent * item.quantity)}/mo
                   </div>
