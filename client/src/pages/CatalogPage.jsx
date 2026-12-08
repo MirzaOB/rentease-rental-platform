@@ -82,7 +82,7 @@ function CatalogPage() {
             />
           </div>
 
-          <div className="inline-flex rounded-lg border border-brand-border p-1 bg-brand-cream/40">
+          <div className="inline-flex rounded-lg border border-brand-border p-1 bg-brand-cream/40 overflow-x-auto max-w-full">
             {CATEGORIES.map((c) => {
               const active = category === c.slug;
               return (

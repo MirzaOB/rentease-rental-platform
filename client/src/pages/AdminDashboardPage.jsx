@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { BarChart3, ShieldCheck, Package, Wrench, Boxes, Check, X, Eye, Minus, Plus, Sofa } from 'lucide-react';
+import { BarChart3, ShieldCheck, Package, Wrench, Boxes, Check, X, Eye, Minus, Plus, Sofa, Upload, Users, MapPin, Download } from 'lucide-react';
 import api from '../services/api';
 import useAuthStore from '../context/useAuthStore';
 import { formatINR } from '../utils/format';
@@ -26,6 +26,8 @@ function AdminDashboardPage() {
   const [conditionStatus, setConditionStatus] = useState('GOOD');
   const [damageDeduction, setDamageDeduction] = useState(0);
   const [showAddProduct, setShowAddProduct] = useState(false);
+  const [citySearch, setCitySearch] = useState('');
+  const [newCity, setNewCity] = useState({ name: '', state: '', deliverySlaHours: 48 });
   const [newProd, setNewProd] = useState({
     title: '',
     description: '',
@@ -38,6 +40,46 @@ function AdminDashboardPage() {
     rent24: 599,
     initialUnits: 10,
   });
+
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageSuccessMsg, setImageSuccessMsg] = useState('');
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    setImageSuccessMsg('');
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const res = await api.post('/products/upload-image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const webpUrl = res.data.data.imageUrl;
+      setNewProd((p) => ({ ...p, imageUrl: webpUrl }));
+      setImageSuccessMsg('✓ File converted to WebP format successfully!');
+    } catch (err) {
+      alert(err.response?.data?.error?.message || 'Failed to convert image to WebP');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleConvertUrl = async () => {
+    if (!newProd.imageUrl || !newProd.imageUrl.startsWith('http')) return;
+    setUploadingImage(true);
+    setImageSuccessMsg('');
+    try {
+      const res = await api.post('/products/convert-url-to-webp', { url: newProd.imageUrl });
+      const webpUrl = res.data.data.imageUrl;
+      setNewProd((p) => ({ ...p, imageUrl: webpUrl }));
+      setImageSuccessMsg('✓ Image downloaded and converted to WebP!');
+    } catch (err) {
+      alert(err.response?.data?.error?.message || 'Failed to convert URL to WebP');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const isAdmin = user?.role === 'ADMIN';
 
@@ -83,10 +125,41 @@ function AdminDashboardPage() {
     enabled: isAdmin && tab === 'catalog',
   });
 
-  const { data: cities = [] } = useQuery({
-    queryKey: ['cities'],
-    queryFn: async () => (await api.get('/cities')).data.data,
-    enabled: isAdmin && tab === 'catalog',
+  const { data: citiesRes } = useQuery({
+    queryKey: ['cities', citySearch],
+    queryFn: async () =>
+      (await api.get('/cities', { params: { search: citySearch.trim() || undefined, limit: 30 } })).data,
+    enabled: isAdmin && (tab === 'catalog' || tab === 'cities'),
+  });
+  const cities = citiesRes?.data || [];
+  const totalCitiesCount = citiesRes?.pagination?.total || cities.length;
+
+  const { data: adminUsers = [] } = useQuery({
+    queryKey: ['admin-users'],
+    queryFn: async () => (await api.get('/admin/users')).data.data,
+    enabled: isAdmin && tab === 'users',
+  });
+
+  const createCityMutation = useMutation({
+    mutationFn: async () => {
+      const slug = newCity.name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      return (
+        await api.post('/cities', {
+          name: newCity.name.trim(),
+          slug,
+          state: newCity.state.trim(),
+          deliverySlaHours: Number(newCity.deliverySlaHours) || 48,
+        })
+      ).data.data;
+    },
+    onSuccess: () => {
+      setNewCity({ name: '', state: '', deliverySlaHours: 48 });
+      queryClient.invalidateQueries({ queryKey: ['cities'] });
+    },
   });
 
   const orderStatusMutation = useMutation({
@@ -215,6 +288,8 @@ function AdminDashboardPage() {
     { label: 'Active Rentals', value: kpis?.activeRentals ?? '—' },
     { label: 'Monthly Recurring Rev.', value: kpis ? formatINR(kpis.mrr) : '—' },
     { label: 'Inventory Utilization', value: kpis ? `${kpis.utilizationRate}%` : '—' },
+    { label: 'Customer Retention', value: kpis ? `${kpis.retentionRate ?? 0}%` : '—' },
+    { label: 'Avg Ticket Resolution', value: kpis ? `${kpis.avgResolutionHours ?? 0}h` : '—' },
     { label: 'Open Tickets', value: kpis?.openTickets ?? '—' },
     { label: 'Pending KYC', value: kpis?.pendingKyc ?? '—' },
   ];
@@ -225,22 +300,63 @@ function AdminDashboardPage() {
     { id: 'tickets', label: 'Maintenance', Icon: Wrench },
     { id: 'inventory', label: 'City Inventory', Icon: Boxes },
     { id: 'catalog', label: 'Catalog', Icon: Sofa },
+    { id: 'users', label: 'Users', Icon: Users },
+    { id: 'cities', label: 'Service Areas', Icon: MapPin },
   ];
+
+  const exportCsvReport = async () => {
+    const orderRows = orders.length ? orders : (await api.get('/admin/orders')).data.data;
+    const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      ['Order ID', 'Customer', 'Email', 'City', 'Monthly Rent (INR)', 'Deposit (INR)', 'Order Status', 'Payment Status', 'Created At'],
+      ...orderRows.map((o) => [
+        o.id,
+        o.user?.name,
+        o.user?.email,
+        o.city?.name,
+        o.totalMonthlyRent,
+        o.totalDeposit,
+        o.orderStatus,
+        o.paymentStatus,
+        o.createdAt,
+      ]),
+    ]
+      .map((row) => row.map(csvEscape).join(','))
+      .join('\n');
+
+    const blob = new Blob([lines], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rentease-orders-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex items-center gap-2.5 pb-6 border-b border-brand-border">
-        <BarChart3 className="w-6 h-6 text-brand-caramel" />
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-brand-espresso">Admin Operations</h1>
-          <p className="text-sm text-brand-muted">
-            Monitor KPIs, approve KYC, dispatch orders, resolve maintenance, and settle returns.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-brand-border">
+        <div className="flex items-center gap-2.5">
+          <BarChart3 className="w-6 h-6 text-brand-caramel" />
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-brand-espresso">Admin Operations</h1>
+            <p className="text-sm text-brand-muted">
+              Monitor KPIs, approve KYC, dispatch orders, resolve maintenance, and settle returns.
+            </p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={exportCsvReport}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-brand-border bg-white text-xs sm:text-sm font-semibold text-brand-espresso hover:border-brand-caramel transition"
+        >
+          <Download className="w-4 h-4 text-brand-cocoa" />
+          Export Orders CSV
+        </button>
       </div>
 
       {/* KPI Cards */}
-      <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         {kpiCards.map((k) => (
           <div key={k.label} className="p-4 rounded-xl bg-brand-cream/55 border border-brand-border">
             <span className="text-xs font-medium text-brand-muted">{k.label}</span>
@@ -557,6 +673,143 @@ function AdminDashboardPage() {
             </div>
           </div>
         )}
+
+        {tab === 'users' && (
+          <div className="overflow-x-auto rounded-xl border border-brand-border bg-white">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-brand-cream/55 border-b border-brand-border text-xs uppercase text-brand-muted">
+                <tr>
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-4 py-3">Email &amp; Phone</th>
+                  <th className="px-4 py-3">Role</th>
+                  <th className="px-4 py-3">KYC Status</th>
+                  <th className="px-4 py-3">Orders</th>
+                  <th className="px-4 py-3">Joined</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-brand-border/70">
+                {adminUsers.map((u) => (
+                  <tr key={u.id}>
+                    <td className="px-4 py-3 font-medium text-brand-espresso">{u.name}</td>
+                    <td className="px-4 py-3 text-xs text-brand-muted">
+                      <div>{u.email}</div>
+                      {u.phone && <div>{u.phone}</div>}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-cream text-brand-cocoa border border-brand-border">
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-xs font-semibold text-brand-espresso">
+                      {u.kycStatus}
+                    </td>
+                    <td className="px-4 py-3 tabular-nums font-semibold">{u._count?.orders ?? 0}</td>
+                    <td className="px-4 py-3 text-xs text-brand-muted">
+                      {new Date(u.createdAt).toLocaleDateString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === 'cities' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <input
+                  type="search"
+                  value={citySearch}
+                  onChange={(e) => setCitySearch(e.target.value)}
+                  placeholder="Search cities or states..."
+                  className="w-full sm:w-72 px-3 py-2 rounded-lg border border-brand-border text-sm bg-white"
+                />
+                <span className="text-xs text-brand-muted">
+                  Showing {cities.length} of {totalCitiesCount.toLocaleString('en-IN')} cities
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-1">
+                {cities.map((c) => (
+                  <div
+                    key={c.id}
+                    className="p-4 rounded-xl bg-white border border-brand-border flex items-center justify-between"
+                  >
+                    <div>
+                      <div className="font-semibold text-brand-espresso">{c.name}</div>
+                      <div className="text-xs text-brand-muted">
+                        {c.state} • {c.deliverySlaHours}-hr delivery SLA
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-800 border border-green-200">
+                      Active
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!createCityMutation.isPending) createCityMutation.mutate();
+              }}
+              className="lg:col-span-5 rounded-xl bg-brand-cream/45 border border-brand-border p-5 space-y-3"
+            >
+              <h3 className="font-bold text-brand-espresso">Add Service City</h3>
+              {createCityMutation.isError && (
+                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                  {createCityMutation.error?.response?.data?.error?.message || 'Failed to add city'}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-brand-espresso mb-1">City Name</label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  value={newCity.name}
+                  onChange={(e) => setNewCity({ ...newCity, name: e.target.value })}
+                  placeholder="e.g. Chennai"
+                  className="w-full px-3 py-2 rounded-lg border border-brand-border text-sm bg-white"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-brand-espresso mb-1">State</label>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    value={newCity.state}
+                    onChange={(e) => setNewCity({ ...newCity, state: e.target.value })}
+                    placeholder="e.g. Tamil Nadu"
+                    className="w-full px-3 py-2 rounded-lg border border-brand-border text-sm bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-brand-espresso mb-1">SLA (hrs)</label>
+                  <input
+                    type="number"
+                    required
+                    min={12}
+                    max={240}
+                    value={newCity.deliverySlaHours}
+                    onChange={(e) => setNewCity({ ...newCity, deliverySlaHours: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border border-brand-border text-sm bg-white tabular-nums"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={createCityMutation.isPending}
+                className="w-full py-2.5 rounded-lg bg-brand-cocoa text-white text-sm font-semibold hover:bg-brand-caramel disabled:opacity-50"
+              >
+                {createCityMutation.isPending ? 'Adding...' : 'Add Service Area'}
+              </button>
+            </form>
+          </div>
+        )}
       </div>
 
       {/* Add Product Modal */}
@@ -650,17 +903,71 @@ function AdminDashboardPage() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-brand-espresso mb-1">
-                  Image URL (optional)
+              <div className="space-y-2 p-3 rounded-xl bg-brand-cream/35 border border-brand-border">
+                <label className="block text-xs font-semibold text-brand-espresso">
+                  Product Image (Auto-Converted to WebP)
                 </label>
-                <input
-                  type="url"
-                  value={newProd.imageUrl}
-                  onChange={(e) => setNewProd({ ...newProd, imageUrl: e.target.value })}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full px-3 py-2 rounded-lg border border-brand-border text-sm"
-                />
+
+                {/* Option A: Upload local image file */}
+                <div className="flex items-center gap-2">
+                  <label className="flex-1 cursor-pointer inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-brand-border bg-white text-xs font-semibold text-brand-espresso hover:bg-brand-cream/60 transition">
+                    <Upload className="w-3.5 h-3.5 text-brand-cocoa" />
+                    <span>{uploadingImage ? 'Converting to WebP...' : 'Upload Image (PNG, JPG, etc.)'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingImage}
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {/* Option B: Enter image URL and optionally convert */}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newProd.imageUrl}
+                    onChange={(e) => setNewProd({ ...newProd, imageUrl: e.target.value })}
+                    placeholder="or paste image URL..."
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-brand-border text-xs bg-white"
+                  />
+                  {newProd.imageUrl?.startsWith('http') && !newProd.imageUrl.endsWith('.webp') && (
+                    <button
+                      type="button"
+                      disabled={uploadingImage}
+                      onClick={handleConvertUrl}
+                      className="px-2.5 py-1.5 rounded-lg bg-brand-cocoa text-white text-xs font-semibold hover:bg-brand-espresso disabled:opacity-50 transition shrink-0"
+                    >
+                      {uploadingImage ? 'Converting...' : 'Convert to WebP'}
+                    </button>
+                  )}
+                </div>
+
+                {/* Status & Preview */}
+                {imageSuccessMsg && (
+                  <p className="text-[11px] font-semibold text-green-700">{imageSuccessMsg}</p>
+                )}
+
+                {newProd.imageUrl && (
+                  <div className="mt-2 flex items-center gap-3 p-2 rounded-lg bg-white border border-brand-border">
+                    <img
+                      src={
+                        newProd.imageUrl.startsWith('http')
+                          ? newProd.imageUrl
+                          : `${(import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\/api\/v1\/?$/, '')}${newProd.imageUrl}`
+                      }
+                      alt="Product preview"
+                      className="w-12 h-12 rounded object-cover border border-brand-border"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <span className="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-50 text-green-800 border border-green-200">
+                        {newProd.imageUrl.includes('.webp') ? 'WebP Optimized' : 'Standard URL'}
+                      </span>
+                      <p className="text-[11px] text-brand-muted truncate mt-0.5">{newProd.imageUrl}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-4 gap-2">

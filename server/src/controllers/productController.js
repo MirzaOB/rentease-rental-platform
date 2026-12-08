@@ -1,4 +1,87 @@
+import path from 'path';
+import fs from 'fs';
+import sharp from 'sharp';
 import prisma from '../../db/client.js';
+
+const uploadDir = path.resolve(process.env.UPLOAD_DIR || 'uploads');
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+export async function uploadProductImage(req, res, next) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'NO_FILE', message: 'Please select an image file to upload' },
+      });
+    }
+
+    const filename = `product-${Date.now()}-${Math.round(Math.random() * 1e9)}.webp`;
+    const outputPath = path.join(uploadDir, filename);
+
+    // Convert uploaded image (PNG, JPG, etc.) into WebP with quality optimization
+    await sharp(req.file.buffer)
+      .webp({ quality: 80 })
+      .toFile(outputPath);
+
+    const imageUrl = `/api/v1/uploads/${filename}`;
+
+    res.json({
+      success: true,
+      data: {
+        imageUrl,
+        filename,
+        format: 'webp',
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function convertUrlToWebp(req, res, next) {
+  try {
+    const { url } = req.body;
+    if (!url || typeof url !== 'string' || !url.startsWith('http')) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_URL', message: 'A valid http(s) image URL is required' },
+      });
+    }
+
+    const response = await fetch(url);
+    if (!response.ok) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'FETCH_FAILED', message: 'Failed to fetch image from URL' },
+      });
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    const filename = `product-${Date.now()}-${Math.round(Math.random() * 1e9)}.webp`;
+    const outputPath = path.join(uploadDir, filename);
+
+    await sharp(buffer)
+      .webp({ quality: 80 })
+      .toFile(outputPath);
+
+    const imageUrl = `/api/v1/uploads/${filename}`;
+
+    res.json({
+      success: true,
+      data: {
+        imageUrl,
+        filename,
+        format: 'webp',
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
 
 export async function listCategories(_req, res, next) {
   try {
@@ -86,12 +169,15 @@ export async function listProducts(req, res, next) {
 
 export async function getProductBySlug(req, res, next) {
   try {
+    const citySlug = req.query.city ? String(req.query.city) : null;
     const product = await prisma.product.findUnique({
       where: { slug: req.params.slug },
       include: {
         category: { select: { id: true, name: true, slug: true, type: true } },
         tenurePlans: { orderBy: { months: 'asc' } },
         inventories: {
+          where: citySlug ? { city: { slug: citySlug } } : undefined,
+          take: citySlug ? 1 : 20,
           include: { city: { select: { id: true, name: true, slug: true, deliverySlaHours: true } } },
         },
       },

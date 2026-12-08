@@ -19,9 +19,11 @@ function ProductDetailPage() {
   const [added, setAdded] = useState(false);
 
   const { data: product, isLoading, isError } = useQuery({
-    queryKey: ['product', slug],
+    queryKey: ['product', slug, selectedCity.slug],
     queryFn: async () => {
-      const res = await api.get(`/products/${slug}`);
+      const res = await api.get(`/products/${slug}`, {
+        params: { city: selectedCity.slug },
+      });
       return res.data.data;
     },
   });
@@ -105,7 +107,7 @@ function ProductDetailPage() {
           </div>
         </div>
 
-        {/* Right: Sticky Chocolate Truffle Pricing & Tenure Box */}
+        {/* Right: Sticky Burgundy & Warm Charcoal Pricing & Tenure Box */}
         <div className="lg:col-span-5 lg:sticky lg:top-24 rounded-xl bg-brand-cream border border-brand-border p-6 space-y-6">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-brand-cocoa">

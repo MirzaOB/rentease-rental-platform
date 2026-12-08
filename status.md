@@ -1,8 +1,8 @@
 # RentEase – Project Status & Decision Tracker
 
 ## Current State
-- **Active Phase:** Phase 8 Complete (Mobile UX Polish, Catalog Sorting & 404 Handling)
-- **Next Action:** Ready for local use or cloud deployment (Vercel + Render + Neon/Supabase)
+- **Active Phase:** Phase 9 Complete (WebP Image Pipeline, Navbar Redesign, Cloud Deployment Setup)
+- **Next Action:** Ready for cloud deployment (Vercel + Render + Neon) or GitHub push
 
 ---
 
@@ -14,6 +14,8 @@
 | 2026-11-25 | **PostgreSQL + Prisma ORM** | ACID transactions for unit locking and relational security deposit/damage ledger |
 | 2026-11-25 | **Simulated Payment (Payment-Ready)** | Focus MVP on rental lifecycle, KYC, and inventory without live gateway blockers |
 | 2026-11-25 | **Single-Fleet MVP + `vendorId` Hook** | Mirrors Rentomojo for MVP while keeping schema extensible for multi-vendor later |
+| 2026-11-29 | **Sharp WebP Pipeline** | High-performance image conversion on product upload to optimize bandwidth and LCP |
+| 2026-11-29 | **Public Product / Protected KYC Split** | Products publicly accessible; customer KYC & maintenance tickets strictly JWT-protected |
 
 ---
 
@@ -27,3 +29,4 @@
 - [x] **Phase 6:** Built `/api/v1/admin/*` (KPIs, KYC review, Order status, Maintenance desk, Return inspection + atomic stock restore, Inventory) and `AdminDashboardPage.jsx`. Verified with 8/8 Admin API tests, `oxlint` (0 warnings), and `vite build`.
 - [x] **Phase 7:** Added curated product photography to `seed.js` with `onError` icon fallback in `ProductThumbnail.jsx`, protected `/api/v1/uploads/:filename`, added `/products/categories` & `/products/admin/all`, and built the Admin Catalog Manager tab + inline stock editor.
 - [x] **Phase 8:** Added mobile navigation drawer & search in `Navbar.jsx`, rent sorting in `CatalogPage.jsx`, and 404 fallback in `App.jsx`; consolidated DB files in `server/db/` and wrote `README.md`.
+- [x] **Phase 9:** Built automated WebP image conversion pipeline (`sharp`), updated Admin product modal with upload and conversion buttons, enabled public catalog image routing, polished responsive navbar with user dropdown, and established cloud deployment configs (`vercel.json`, `ci.yml`).

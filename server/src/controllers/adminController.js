@@ -2,21 +2,33 @@ import prisma from '../../db/client.js';
 
 export async function getKpis(_req, res, next) {
   try {
-    const [activeItems, invAgg, openTickets, pendingKyc] = await Promise.all([
-      prisma.rentalItem.findMany({
-        where: { status: { in: ['PENDING_DELIVERY', 'ACTIVE', 'EXTENDED'] } },
-        select: { monthlyRent: true },
-      }),
-      prisma.cityInventory.aggregate({
-        _sum: { totalUnits: true, availableUnits: true },
-      }),
-      prisma.maintenanceTicket.count({
-        where: { status: { not: 'RESOLVED' } },
-      }),
-      prisma.user.count({
-        where: { kycStatus: 'SUBMITTED' },
-      }),
-    ]);
+    const [activeItems, invAgg, openTickets, pendingKyc, resolvedTickets, orderingUsers] =
+      await Promise.all([
+        prisma.rentalItem.findMany({
+          where: { status: { in: ['PENDING_DELIVERY', 'ACTIVE', 'EXTENDED'] } },
+          select: { monthlyRent: true },
+        }),
+        prisma.cityInventory.aggregate({
+          _sum: { totalUnits: true, availableUnits: true },
+        }),
+        prisma.maintenanceTicket.count({
+          where: { status: { not: 'RESOLVED' } },
+        }),
+        prisma.user.count({
+          where: { kycStatus: 'SUBMITTED' },
+        }),
+        prisma.maintenanceTicket.findMany({
+          where: { status: 'RESOLVED' },
+          select: { createdAt: true, updatedAt: true },
+        }),
+        prisma.user.findMany({
+          where: { orders: { some: {} } },
+          select: {
+            _count: { select: { orders: true } },
+            orders: { select: { rentalItems: { select: { status: true } } } },
+          },
+        }),
+      ]);
 
     const activeRentals = activeItems.length;
     const mrr = activeItems.reduce((sum, i) => sum + i.monthlyRent, 0);
@@ -25,10 +37,59 @@ export async function getKpis(_req, res, next) {
     const utilizationRate =
       totalUnits > 0 ? Math.round(((totalUnits - availableUnits) / totalUnits) * 100) : 0;
 
+    const avgResolutionHours = resolvedTickets.length
+      ? Number(
+          (
+            resolvedTickets.reduce(
+              (sum, t) => sum + Math.max(0, t.updatedAt - t.createdAt) / 3600000,
+              0
+            ) / resolvedTickets.length
+          ).toFixed(1)
+        )
+      : 0;
+
+    const retainedUsers = orderingUsers.filter(
+      (u) =>
+        u._count.orders > 1 ||
+        u.orders.some((o) => o.rentalItems.some((ri) => ri.status === 'EXTENDED'))
+    ).length;
+    const retentionRate = orderingUsers.length
+      ? Math.round((retainedUsers / orderingUsers.length) * 100)
+      : 0;
+
     res.json({
       success: true,
-      data: { activeRentals, mrr, utilizationRate, openTickets, pendingKyc },
+      data: {
+        activeRentals,
+        mrr,
+        utilizationRate,
+        openTickets,
+        pendingKyc,
+        retentionRate,
+        avgResolutionHours,
+      },
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listUsers(_req, res, next) {
+  try {
+    const users = await prisma.user.findMany({
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        kycStatus: true,
+        createdAt: true,
+        _count: { select: { orders: true } },
+      },
+    });
+    res.json({ success: true, data: users });
   } catch (err) {
     next(err);
   }
@@ -258,7 +319,8 @@ export async function listInventory(_req, res, next) {
         product: { select: { title: true, slug: true } },
         city: { select: { name: true, slug: true } },
       },
-      orderBy: [{ city: { name: 'asc' } }, { product: { title: 'asc' } }],
+      orderBy: [{ city: { deliverySlaHours: 'asc' } }, { city: { name: 'asc' } }, { product: { title: 'asc' } }],
+      take: 100,
     });
     res.json({ success: true, data: items });
   } catch (err) {

@@ -11,6 +11,7 @@ import {
   inspectReturn,
   listInventory,
   updateInventory,
+  listUsers,
 } from '../controllers/adminController.js';
 import { requireAuth, requireRole } from '../middlewares/authMiddleware.js';
 import { validate } from '../middlewares/validate.js';
@@ -51,6 +52,7 @@ const inventorySchema = z.object({
 });
 
 router.get('/kpis', getKpis);
+router.get('/users', listUsers);
 router.get('/kyc-queue', getKycQueue);
 router.patch('/kyc/:userId/review', validate(kycReviewSchema), reviewKyc);
 router.get('/orders', listOrders);

@@ -25,11 +25,14 @@ function ProductThumbnail({ product, className = '' }) {
   const rawUrl = product?.images?.[0];
   const imageUrl = rawUrl && rawUrl !== failedUrl ? rawUrl : null;
 
-  if (imageUrl) {
+  const backendBase = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\/api\/v1\/?$/, '');
+  const resolvedUrl = imageUrl && (imageUrl.startsWith('http') ? imageUrl : `${backendBase}${imageUrl}`);
+
+  if (resolvedUrl) {
     return (
       <div className={`aspect-[4/3] w-full overflow-hidden bg-brand-cream/50 ${className}`}>
         <img
-          src={imageUrl}
+          src={resolvedUrl}
           alt={product.title}
           onError={() => setFailedUrl(imageUrl)}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

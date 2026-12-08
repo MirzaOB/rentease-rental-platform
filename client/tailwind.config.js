@@ -5,12 +5,14 @@ export default {
     extend: {
       colors: {
         brand: {
-          caramel: '#C05800',
-          cocoa: '#713600',
-          cream: '#FDFBD4',
-          espresso: '#38240D',
-          muted: '#78685A',
-          border: '#E7DFC6',
+          caramel: '#72383D',  // Muted burgundy / wine red (brand accent, badges, focus rings)
+          cocoa: '#72383D',    // Muted burgundy / wine red (primary CTA & price highlight)
+          cream: '#EFE9E1',    // Warm off-white / cream (hero, sticky summary, card tint)
+          espresso: '#322D29', // Deep charcoal / warm espresso (headings, body ink, dark footer)
+          muted: '#6E6359',    // Accessible muted warm charcoal-taupe
+          taupe: '#AC9C8D',    // Warm taupe (secondary accents)
+          border: '#D1C7BD',   // Soft greige / light sand (borders)
+          cool: '#D9D9D9',     // Light cool gray (subtle dividers)
         },
       },
       fontFamily: {

@@ -36,14 +36,14 @@ function HomePage() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 to="/catalog"
-                className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-brand-cocoa text-white font-semibold hover:bg-brand-caramel transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel focus-visible:ring-offset-2"
+                className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 rounded-lg bg-brand-cocoa text-white font-semibold hover:bg-brand-espresso transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel focus-visible:ring-offset-2"
               >
                 Explore Catalog
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 to="/catalog?category=appliances"
-                className="inline-flex items-center gap-2 min-h-[44px] px-5 py-3 rounded-lg bg-white text-brand-espresso font-semibold border border-brand-border hover:border-brand-cocoa transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel"
+                className="inline-flex items-center gap-2 min-h-[44px] px-5 py-3 rounded-lg bg-white text-brand-espresso font-semibold border border-brand-border hover:border-brand-taupe transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-caramel"
               >
                 Browse Appliances
               </Link>
