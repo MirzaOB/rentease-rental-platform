@@ -94,7 +94,7 @@ function AuthPage({ mode = 'login' }) {
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-lg border border-brand-border text-sm focus:outline-none focus:ring-2 focus:ring-brand-caramel"
-              placeholder="rahul@example.com"
+              placeholder="you@gmail.com"
             />
           </div>
 
@@ -119,12 +119,6 @@ function AuthPage({ mode = 'login' }) {
             {loading ? 'Please wait...' : isRegister ? 'Create Account' : 'Sign In'}
           </button>
         </form>
-
-        {!isRegister && (
-          <div className="mt-4 p-3 rounded-lg bg-brand-cream border border-brand-border text-xs text-brand-espresso">
-            Demo User: <code>rahul@example.com</code> / <code>User@123</code>
-          </div>
-        )}
 
         <p className="mt-5 text-center text-sm text-brand-muted">
           {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
